@@ -1,0 +1,2 @@
+class_name unlockableBodykitPackage extends Resource
+@export var event_bodykit_unlocks: Array[UnlockableVehicleBodykitPreset]

@@ -1,0 +1,167 @@
+@tool
+const HT_Logger = preload("./logger.gd")
+const HT_Errors = preload("./errors.gd")
+const CACHE_FILE_SIZE_THRESHOLD = 1048576
+const USE_THREAD = true
+var _cache_dir:= ""
+var _next_id:= 0
+var _session_id:= ""
+var _cache_image_info:= {}
+var _logger = HT_Logger.get_for(self)
+var _current_cache_file_index:= 0
+var _cache_file_offset:= 0
+var _saving_thread:= Thread.new()
+var _save_queue:= []
+var _save_queue_mutex:= Mutex.new()
+var _save_semaphore:= Semaphore.new()
+var _save_thread_running:= false
+func _init(cache_dir: String):
+	assert(cache_dir != "")
+	_cache_dir = cache_dir
+	var rng:= RandomNumberGenerator.new()
+	rng.randomize()
+	for i in 16:
+		_session_id += str(rng.randi() % 10)
+	_logger.debug(str("Image cache session ID: ", _session_id))
+	if not DirAccess.dir_exists_absolute(_cache_dir):
+		var err:= DirAccess.make_dir_absolute(_cache_dir)
+		if err != OK:
+			_logger.error("Could not create directory {0}: {1}".format( [_cache_dir, HT_Errors.get_message(err)]))
+	_save_thread_running = true
+	if USE_THREAD:
+		_saving_thread.start(_save_thread_func)
+func _notification(what: int):
+	if what == NOTIFICATION_PREDELETE:
+		_save_thread_running = false
+		_save_semaphore.post()
+		if USE_THREAD:
+			_saving_thread.wait_to_finish()
+func _create_new_cache_file(fpath: String):
+	var f:= FileAccess.open(fpath, FileAccess.WRITE)
+	if f == null:
+		var err = FileAccess.get_open_error()
+		_logger.error("Failed to create new cache file {0}: {1}".format( [fpath, HT_Errors.get_message(err)]))
+		return
+func _get_current_cache_file_name() -> String:
+	return _cache_dir.path_join(str(_session_id, "_", _current_cache_file_index, ".cache"))
+func save_image(im: Image) -> int:
+	assert(im != null)
+	if im.has_mipmaps():
+		_logger.error("Caching an image with mipmaps, this isn't supported")
+	var fpath:= _get_current_cache_file_name()
+	if _next_id == 0:
+		_create_new_cache_file(fpath)
+	var id:= _next_id
+	_next_id += 1
+	var item:= {"image": im.duplicate(), "path": fpath, "data_offset": _cache_file_offset, "saved": false}
+	_cache_file_offset += _get_image_data_size(im)
+	if _cache_file_offset >= CACHE_FILE_SIZE_THRESHOLD:
+		_cache_file_offset = 0
+		_current_cache_file_index += 1
+		_create_new_cache_file(_get_current_cache_file_name())
+	_cache_image_info[id] = item
+	_save_queue_mutex.lock()
+	_save_queue.append(item)
+	_save_queue_mutex.unlock()
+	_save_semaphore.post()
+	if not USE_THREAD:
+		var before = Time.get_ticks_msec()
+		while len(_save_queue) > 0:
+			_save_thread_func()
+			if Time.get_ticks_msec() - before > 10000:
+				_logger.error("Taking to long to empty save queue in non-threaded mode!")
+	return id
+static func _get_image_data_size(im: Image) -> int:
+	return 1 + 4 + 4 + 4 + len(im.get_data())
+static func _write_image(f: FileAccess, im: Image):
+	f.store_8(im.get_format())
+	f.store_32(im.get_width())
+	f.store_32(im.get_height())
+	var data: PackedByteArray = im.get_data()
+	f.store_32(len(data))
+	f.store_buffer(data)
+static func _read_image(f: FileAccess) -> Image:
+	var format:= f.get_8()
+	var width:= f.get_32()
+	var height:= f.get_32()
+	var data_size:= f.get_32()
+	var data:= f.get_buffer(data_size)
+	var im:= Image.create_from_data(width, height, false, format, data)
+	return im
+func load_image(id: int) -> Image:
+	var info:= _cache_image_info[id] as Dictionary
+	var timeout:= 5.0
+	var time_before:= Time.get_ticks_msec()
+	while not info.saved:
+		OS.delay_msec(8.0)
+		_logger.debug("Waiting for cached image {0}...".format( [id]))
+		if Time.get_ticks_msec() - time_before > timeout:
+			_logger.error("Could not get image {0} from cache. Something went wrong.".format( [id]))
+			return null
+	var fpath:= info.path as String
+	var f:= FileAccess.open(fpath, FileAccess.READ)
+	if f == null:
+		var err:= FileAccess.get_open_error()
+		_logger.error("Could not load cached image from {0}: {1}".format( [fpath, HT_Errors.get_message(err)]))
+		return null
+	f.seek(info.data_offset)
+	var im = _read_image(f)
+	f = null
+	assert(im != null)
+	return im
+func clear():
+	_logger.debug("Clearing image cache")
+	var dir:= DirAccess.open(_cache_dir)
+	if dir == null:
+		_logger.error("Could not open image file cache directory '{0}'".format( [_cache_dir]))
+		return
+	dir.include_hidden = false
+	dir.include_navigational = false
+	var err:= dir.list_dir_begin()
+	if err != OK:
+		_logger.error("Could not start list_dir_begin in '{0}'".format( [_cache_dir]))
+		return
+	while true:
+		var fpath:= dir.get_next()
+		if fpath == "":
+			break
+		if fpath.ends_with(".cache"):
+			_logger.debug(str("Deleting ", fpath))
+			err = dir.remove(fpath)
+			if err != OK:
+				_logger.error("Failed to delete cache file '{0}': {1}".format( [_cache_dir.path_join(fpath), HT_Errors.get_message(err)]))
+	_cache_image_info.clear()
+func _save_thread_func():
+	while _save_thread_running:
+		_save_queue_mutex.lock()
+		var to_save:= _save_queue.duplicate(false)
+		_save_queue.clear()
+		_save_queue_mutex.unlock()
+		if len(to_save) == 0:
+			if USE_THREAD:
+				_save_semaphore.wait()
+			continue
+		var f: FileAccess
+		var path:= ""
+		for item in to_save:
+			if item.path != path:
+				f = null
+				path = item.path
+				f = FileAccess.open(path, FileAccess.READ_WRITE)
+				if f == null:
+					var err:= FileAccess.get_open_error()
+					call_deferred("_on_error", "Could not open file {0}: {1}".format( [path, HT_Errors.get_message(err)]))
+					path = ""
+					continue
+			f.seek(item.data_offset)
+			_write_image(f, item.image)
+			call_deferred("_on_image_saved", item)
+		f = null
+		if not USE_THREAD:
+			break
+func _on_error(msg: String):
+	_logger.error(msg)
+func _on_image_saved(item: Dictionary):
+	_logger.debug(str("Saved ", item.path))
+	item.saved = true
+	item.image = null

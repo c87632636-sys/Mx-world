@@ -1,0 +1,2 @@
+class_name unlockableLiveryPackage extends Resource
+@export var event_livery_unlocks: Array[unlockableVehicleLiveryTexture]

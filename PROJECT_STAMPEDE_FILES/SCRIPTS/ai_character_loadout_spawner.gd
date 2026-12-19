@@ -1,0 +1,2 @@
+class_name AICharacterLoadoutSpawner extends gameplay_vehicle_spawner
+@export var driver_outfits: DriverOutfitPackage
