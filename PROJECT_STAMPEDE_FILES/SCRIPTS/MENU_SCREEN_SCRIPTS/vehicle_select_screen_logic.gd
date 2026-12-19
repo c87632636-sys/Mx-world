@@ -33,6 +33,7 @@ func ready():
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if not visible: return
+	if MXGarage.menu_blocked(): return
 	if Input.is_action_just_pressed("ui_left"):
 		_previous_vehicle_class()
 	elif Input.is_action_just_pressed("ui_right"):
@@ -142,8 +143,7 @@ func _open_zone_explorer_screen():
 	request_transition.emit(prev_menu_transition_name)
 func _open_loading_screen():
 	if selected_vehicle_locked:
-		print("ERROR: pick an unlocked vehicle to proceed!")
-		return
+		print("MX WORLD: test ride of a bike you do not own yet")
 	request_transition.emit(next_menu_transition_name)
 func _open_vehicle_customization_screen():
 	request_transition.emit(vehicle_customize_menu_transition_name)

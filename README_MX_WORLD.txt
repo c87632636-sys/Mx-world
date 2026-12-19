@@ -1,9 +1,21 @@
-MX WORLD  (Godot 4.4+/4.7, built from the original Project Stampede Alpha 0.1.5b project)
+MX WORLD  (Godot 4.7, built from the original Project Stampede Alpha 0.1.5b project)
 
-- Dirt bikes only (Kabuto MX500); all other vehicles are filtered out of menus and spawns.
-- All original menus, zones, modes, HUD and progression are kept. Controller supported (original input map).
-- Name changes: text is renamed automatically (autoload MXBranding); title/menu logo images are replaced
-  with MX WORLD versions in PROJECT_STAMPEDE_FILES/MX_WORLD/logos/ (swap the PNGs to restyle).
-- The generated free-roam world has been removed; play the original maps via Zone Explorer.
-- Add-ons: Windows DLLs for Terrain3D/GodotIK are in addons/. DebugDraw3D is a stub on Linux.
-Tested on Linux (Godot 4.7.2, Compatibility renderer): title, menu, machine select, event + HUD. Windows/Vulkan not tested.
+- Dirt bikes only. All original menus, zones, modes and HUD are kept. Controller supported.
+- Name: text is renamed automatically (autoload MXBranding); title/menu/banner art replaced with MX WORLD
+  versions in PROJECT_STAMPEDE_FILES/MX_WORLD/logos/.
+
+GARAGE (autoload MXGarage, PROJECT_STAMPEDE_FILES/MX_WORLD/mx_garage.gd)
+- Money + levels: events pay cash and XP; levels give cash and free bikes (Enduro at level 5, Legend at level 15).
+- Machine Select: cycle bikes with Up/Down. B (pad Y) buys, T (pad Back) opens tuning. Any bike can be
+  test-ridden before buying: just press Confirm.
+- 7 bikes with different prices, level requirements and specs (edit the BIKES table in mx_garage.gd).
+- Tuning: engine, top speed, handling, brakes/grip, weight (levels 0-5, each costs money, saved per bike).
+- Save file: user://mx_world_save.json
+
+FREEPLAY
+- On the main menu press F (pad Y) to switch FREEPLAY on, then pick any track in Zone Explorer.
+  You ride it alone: no opponents, endless laps. Jump and trick (stunt button) to earn money and XP:
+  air time, flips, spins and stunts score; landing cleanly banks the points, combos multiply them.
+
+Tested on Linux (Godot 4.7.2, Compatibility renderer): menus, shop, buying, tuning, freeplay start, trick scoring.
+Not tested: Windows, controller buttons, the new bike models (pending).

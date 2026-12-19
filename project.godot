@@ -23,6 +23,7 @@ VehicleRegistry="*res://PROJECT_STAMPEDE_FILES/SCRIPTS/vehicleRegistry.gd"
 ControllerIcons="*res://addons/controller_icons/ControllerIcons.gd"
 CustomInputManagement="*res://PROJECT_STAMPEDE_FILES/SCRIPTS/custom_input_manager.gd"
 MXBranding="*res://PROJECT_STAMPEDE_FILES/MX_WORLD/mx_branding.gd"
+MXGarage="*res://PROJECT_STAMPEDE_FILES/MX_WORLD/mx_garage.gd"
 
 [debug_draw_3d]
 
