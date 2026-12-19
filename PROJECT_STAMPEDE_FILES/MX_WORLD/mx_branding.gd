@@ -3,7 +3,7 @@ extends Node
 ##  1. renames "Project Stampede" -> "MX World" in all on-screen text,
 ##  2. swaps the Stampede logo images (title screen, menus, loading screen, banners) for MX World ones
 ##     in MX_WORLD/logos/ (put your own art there with the same file name to change them),
-##  3. gives the rider a cartoony black cel-shade outline.
+##  3. (rider outline removed)
 const PAIRS := [["Project Stampede", "MX World"], ["PROJECT STAMPEDE", "MX WORLD"], ["Stampede", "MX World"], ["STAMPEDE", "MX WORLD"], ["stampede", "mx world"]]
 const LOGO_DIR := "res://PROJECT_STAMPEDE_FILES/MX_WORLD/logos/"
 const LOGO_FILES := ["stampedelogo.png", "stampedecolorvomit2.png", "festivallogo.png", "stagetexturebase.png", "mesazoneprops_mesazonedecorationatlas.png", "stampedeserverlogo2.png"]
@@ -16,7 +16,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	DisplayServer.window_set_title("MX World")
 	_load_logos()
-	_make_outline_material()
 	get_tree().node_added.connect(_fix)
 
 func _load_logos() -> void:
@@ -100,9 +99,7 @@ func _fix_mesh(m: MeshInstance3D) -> void:
 		var nl := String(m.name).to_lower()
 		if not ("banner" in nl or "flag" in nl or "cloth" in nl or "quad" in nl or "laser" in nl or "body" in nl and not "lucy" in nl or "steed" in nl or "kmx" in nl or "brake" in nl):
 			is_rider = true
-	if is_rider and m.material_overlay == null:
-		m.material_overlay = _outline_mat
-	if changed or is_rider: m.set_meta("mx_done", true)
+	if changed: m.set_meta("mx_done", true)
 
 func _process(dt: float) -> void:
 	_acc += dt
