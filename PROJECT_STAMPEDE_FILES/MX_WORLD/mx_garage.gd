@@ -554,7 +554,7 @@ func _build_main_menu() -> void:
 	_mm_done = true
 	var x := fest.position.x
 	var y0 := fest.position.y + 6.0
-	var step := 76.0
+	var step := 80.0
 	var sc := 0.8
 	var mk := func(text: String, cb: Callable) -> TextureButton:
 		var b := _clone_button(fest, text, Vector2(x, 0), sc)
@@ -575,6 +575,7 @@ func _build_main_menu() -> void:
 	for i in order.size():
 		var b: TextureButton = order[i]
 		b.scale = Vector2(sc, sc)
+		b.z_index = i
 		b.position = Vector2(x, y0 + i * step)
 		b.focus_neighbor_top = order[(i + order.size() - 1) % order.size()].get_path()
 		b.focus_neighbor_bottom = order[(i + 1) % order.size()].get_path()
