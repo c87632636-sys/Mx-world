@@ -568,16 +568,17 @@ func _build_main_menu() -> void:
 		uber = true; freeplay = false; city = false
 		_main_menu._open_zone_explorer()
 		toast("UBER: pick a zone, then pick up and drop off fares", 4.0)) as TextureButton
-	var b_city := mk.call("CITY AND PUMP TRACK", func(): go_city_select()) as TextureButton
 	var b_party := mk.call("PARTY", func(): MXParty.toggle_panel()) as TextureButton
-	var order: Array = [fest, b_free, b_uber, b_city, b_party, fp, opt, quit]
+	fp.visible = false
+	fp.focus_mode = Control.FOCUS_NONE
+	var order: Array = [fest, b_free, b_uber, b_party, opt, quit]
 	for i in order.size():
 		var b: TextureButton = order[i]
 		b.scale = Vector2(sc, sc)
 		b.position = Vector2(x, y0 + i * step)
 		b.focus_neighbor_top = order[(i + order.size() - 1) % order.size()].get_path()
 		b.focus_neighbor_bottom = order[(i + 1) % order.size()].get_path()
-	for b in [fest, fp]:
+	for b in [fest]:
 		b.pressed.connect(func():
 			freeplay = false; uber = false; city = false)
 
