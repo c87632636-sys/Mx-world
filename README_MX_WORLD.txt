@@ -48,3 +48,5 @@ FREEPLAY loads a downtown city built from the Quaternius Downtown City MegaKit (
 WHEELIE: hold Q (keyboard) or LB (controller) while moving. Long wheelies pay money/XP.
 Drop your own models (.glb/.gltf/.fbx/.obj) into MX_WORLD/drop_in/ - they appear next to the start.
 To make the city bigger/smaller change LOTS in MX_WORLD/mx_downtown.gd.
+
+City update: bigger irregular layout (LOTS=9 in mx_downtown.gd), parks, street lights/benches/bins/trees (MX_WORLD/props), random street ramps removed. Note: your Steel_Trash_Can.fbx file is damaged (cut off) so bins are simple built-in cylinders.

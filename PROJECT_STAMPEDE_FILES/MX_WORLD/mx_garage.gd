@@ -659,7 +659,7 @@ func _physics_process(delta: float) -> void:
 		var target := deg_to_rad(38.0)
 		var rate: float = v.angular_velocity.dot(v.global_transform.basis.x)  # + = nose down
 		var t := 5.0 * (target - pitch) + 5.0 * rate
-		if pitch > deg_to_rad(48.0): t -= 14.0
+		if pitch > deg_to_rad(45.0): t -= 40.0
 		v.apply_torque(-v.global_transform.basis.x * t * v.mass * 16.0)
 		if pitch > deg_to_rad(15.0) and not v.RL.grounded == false:
 			pass
