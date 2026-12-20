@@ -554,8 +554,8 @@ func _build_main_menu() -> void:
 	_mm_done = true
 	var x := fest.position.x
 	var y0 := fest.position.y + 6.0
-	var step := 56.0
-	var sc := 0.64
+	var step := 76.0
+	var sc := 0.8
 	var mk := func(text: String, cb: Callable) -> TextureButton:
 		var b := _clone_button(fest, text, Vector2(x, 0), sc)
 		b.pressed.connect(cb)
