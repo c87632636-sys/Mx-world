@@ -326,11 +326,11 @@ func go_world_select() -> void:
 	city = true
 	uber = false
 	freeplay = true
-	world_path = "res://PROJECT_STAMPEDE_FILES/MX_WORLD/mx_openworld.tscn"
+	world_path = "res://PROJECT_STAMPEDE_FILES/MX_WORLD/mx_downtown.tscn"
 	var fm = _find_script(get_tree().root, "frontEndScreenManager.gd")
 	if fm:
 		fm.change_screen("vehicle select")
-	toast("FREEPLAY OPEN WORLD: pick your bike, then press Confirm", 4.0)
+	toast("FREEPLAY CITY: pick your bike, then press Confirm", 4.0)
 
 func enter_city() -> void:
 	city = false
@@ -639,6 +639,50 @@ func _change_tune(b: Dictionary, d: int) -> void:
 		_select_screen.cycle_selected_vehicle(0)
 
 # ---------------------------------------------------------------- freeplay tricks
+var _wheelie_d := 0.0
+var _wheelie_t := 0.0
+var force_wheelie := false
+func _wheelie_key() -> bool:
+	if force_wheelie: return true
+	return Input.is_physical_key_pressed(KEY_Q) or Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER)
+
+func _physics_process(delta: float) -> void:
+	var v = GlobalVariables.player_vehicle_in_scene
+	if not is_instance_valid(v) or not v.is_inside_tree() or v.AI_vehicle or v.vehicleWrecked:
+		return
+	if not (freeplay or uber or in_city):
+		return
+	var fwd: Vector3 = v.global_transform.basis.z
+	var pitch := asin(clampf(fwd.y, -1.0, 1.0))
+	var rear_on: bool = v.RL.grounded or v.RR.grounded
+	if _wheelie_key() and rear_on and v.current_speed() > 8.0:
+		var target := deg_to_rad(38.0)
+		var rate: float = v.angular_velocity.dot(v.global_transform.basis.x)  # + = nose down
+		var t := 5.0 * (target - pitch) + 5.0 * rate
+		if pitch > deg_to_rad(48.0): t -= 14.0
+		v.apply_torque(-v.global_transform.basis.x * t * v.mass * 16.0)
+		if pitch > deg_to_rad(15.0) and not v.RL.grounded == false:
+			pass
+	# scoring: front wheel up, rear down
+	var front_up: bool = not (v.FL.grounded or v.FR.grounded)
+	if rear_on and front_up and pitch > deg_to_rad(18.0):
+		_wheelie_t += delta
+		_wheelie_d += v.current_speed() / 3.6 * delta
+		if _wheelie_t > 0.8:
+			_trick.visible = true
+			_trick.text = "WHEELIE  %dm" % int(_wheelie_d)
+	else:
+		if _wheelie_t > 0.8 and _wheelie_d > 8.0:
+			var pts := int(_wheelie_d * 4.0)
+			best_trick = maxi(best_trick, pts)
+			add_money(pts / 10)
+			add_xp(pts / 20)
+			_trick.text = "WHEELIE!  %dm  +$%d" % [int(_wheelie_d), pts / 10]
+			_trick.visible = true
+			_land_t = 2.0
+		_wheelie_t = 0.0
+		_wheelie_d = 0.0
+
 func _trick_update(delta: float) -> void:
 	var v = GlobalVariables.player_vehicle_in_scene
 	if not (freeplay or uber or in_city) or not is_instance_valid(v):

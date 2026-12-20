@@ -42,3 +42,9 @@ Start scene is now MX_WORLD/mx_main.tscn (fixes the editor "GarageScene_BACKUP.t
 
 ---- UPDATE: FREEPLAY is now an open world ----
 FREEPLAY on the main menu -> pick a bike -> Confirm loads a big hilly open world (trails, jumps, rollers, shacks, trees). Tricks pay money/XP. Esc = menu, Tab = respawn.
+
+---- UPDATE: FREEPLAY = downtown city + wheelies ----
+FREEPLAY loads a downtown city built from the Quaternius Downtown City MegaKit (CC0, MX_WORLD/city_kit): streets, sidewalks, buildings, ramps.
+WHEELIE: hold Q (keyboard) or LB (controller) while moving. Long wheelies pay money/XP.
+Drop your own models (.glb/.gltf/.fbx/.obj) into MX_WORLD/drop_in/ - they appear next to the start.
+To make the city bigger/smaller change LOTS in MX_WORLD/mx_downtown.gd.
