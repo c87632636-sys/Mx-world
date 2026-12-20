@@ -19,3 +19,15 @@ FREEPLAY
 
 Tested on Linux (Godot 4.7.2, Compatibility renderer): menus, shop, buying, tuning, freeplay start, trick scoring.
 Not tested: Windows, controller buttons, the new bike models (pending).
+
+UBER MODE + PARTY (mx_uber.gd, mx_party.gd)
+- Main menu: U = Uber mode on/off, P = Party panel. Then pick any track in Zone Explorer: it becomes your city
+  (shacks and crates are scattered along the track; no opponents).
+- Drive to the glowing yellow pickup (stop inside the ring), then to the green drop-off before the timer runs out.
+  Fares pay cash + XP; bumpy rides (wrecks) halve the fare.
+- Party (up to 4): P on the main menu, H = host, J = join by address (type it and press Enter), S = start.
+  Everyone gets the same city and the same fares; the first to finish each fare gets a 50% bonus.
+  No router setup needed: use a playit.gg UDP tunnel to port 24565 (host only), Tailscale/ZeroTier, or the same Wi-Fi.
+  Hosting also tries UPnP to open the router port automatically.
+- Steam friends invites are NOT included (needs the GodotSteam add-on, a Steam app ID and the Steam client).
+- Tested: single machine only (host + client connect, roster, start). Internet play untested.

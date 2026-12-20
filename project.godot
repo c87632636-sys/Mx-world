@@ -24,6 +24,8 @@ ControllerIcons="*res://addons/controller_icons/ControllerIcons.gd"
 CustomInputManagement="*res://PROJECT_STAMPEDE_FILES/SCRIPTS/custom_input_manager.gd"
 MXBranding="*res://PROJECT_STAMPEDE_FILES/MX_WORLD/mx_branding.gd"
 MXGarage="*res://PROJECT_STAMPEDE_FILES/MX_WORLD/mx_garage.gd"
+MXUber="*res://PROJECT_STAMPEDE_FILES/MX_WORLD/mx_uber.gd"
+MXParty="*res://PROJECT_STAMPEDE_FILES/MX_WORLD/mx_party.gd"
 
 [debug_draw_3d]
 

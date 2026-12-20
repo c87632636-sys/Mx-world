@@ -32,6 +32,8 @@ var owned: Array = []
 var tune: Dictionary = {}          # bike name -> {stat key: level}
 var best_trick: int = 0
 var freeplay: bool = false
+var uber: bool = false
+var uber_seed: int = 0
 var _dirty := false
 var _save_t := 0.0
 
@@ -236,13 +238,13 @@ func _scan(delta: float) -> void:
 		_main_menu = _find_script(root, "main_menu_screen_logic.gd")
 	if not is_instance_valid(_loading):
 		_loading = _find_script(root, "loading_screen_logic.gd")
-	if freeplay and _in_screen(_loading):
+	if (freeplay or uber) and _in_screen(_loading):
 		GlobalVariables.current_gamemode = 0
 		GlobalVariables.num_laps_race = 9999
 	var m = GlobalVariables.current_race_manager
 	if m != null and is_instance_valid(m) and m != _manager and m.is_inside_tree():
 		_manager = m
-		if freeplay:
+		if freeplay or uber:
 			_freeplay_setup()
 
 func _on_node_added(n: Node) -> void:
@@ -266,7 +268,12 @@ func _freeplay_setup() -> void:
 	list.clear()
 	if GlobalVariables.player_vehicle_in_scene:
 		list.append(GlobalVariables.player_vehicle_in_scene)
-	toast("FREEPLAY - ride alone! Jump and trick with the stunt button.", 5.0)
+	if uber:
+		var sd := uber_seed if uber_seed != 0 else randi() % 1000000 + 1
+		MXUber.begin(GlobalVariables.player_vehicle_in_scene, sd)
+		uber_seed = 0
+	else:
+		toast("FREEPLAY - ride alone! Jump and trick with the stunt button.", 5.0)
 
 # ---------------------------------------------------------------- UI
 func _mk_label(size: int, pos_anchor: Vector2, align: int) -> Label:
@@ -333,7 +340,7 @@ func _process(delta: float) -> void:
 	if _in_screen(_select_screen) and not bikes.is_empty():
 		panel_text = _shop_text()
 	elif _in_screen(_main_menu):
-		panel_text = "F = FREEPLAY: %s  (race the tracks alone + tricks)\nPick a zone in ZONE EXPLORER as usual." % ("ON" if freeplay else "OFF")
+		panel_text = "F = FREEPLAY: %s   U = UBER MODE: %s   P = PARTY (play with friends)\nThen pick a zone in ZONE EXPLORER as usual." % ["ON" if freeplay else "OFF", "ON" if uber else "OFF"]
 	else:
 		_tuning = false
 	_panel.text = panel_text
@@ -395,7 +402,15 @@ func _input(e: InputEvent) -> void:
 	if _in_screen(_main_menu):
 		if (press and e.keycode == KEY_F) or (pad and e.button_index == JOY_BUTTON_Y):
 			freeplay = not freeplay
+			if freeplay: uber = false
 			_dirty = true
+			get_viewport().set_input_as_handled()
+		elif press and e.keycode == KEY_U:
+			uber = not uber
+			if uber: freeplay = false
+			get_viewport().set_input_as_handled()
+		elif press and e.keycode == KEY_P:
+			MXParty.toggle_panel()
 			get_viewport().set_input_as_handled()
 		return
 	if not _in_screen(_select_screen):
@@ -481,7 +496,7 @@ func _change_tune(b: Dictionary, d: int) -> void:
 # ---------------------------------------------------------------- freeplay tricks
 func _trick_update(delta: float) -> void:
 	var v = GlobalVariables.player_vehicle_in_scene
-	if not freeplay or not is_instance_valid(v):
+	if not (freeplay or uber) or not is_instance_valid(v):
 		_trick.visible = false
 		return
 	if v != _pv:
