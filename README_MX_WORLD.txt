@@ -39,3 +39,6 @@ FREEPLAY and UBER MODE open the zone explorer: pick a track and ride it (Uber ru
 CITY AND PUMP TRACK is the separate city scene. PARTY opens the host/join panel.
 Vehicle select: Up/Down (or Left/Right) = CHANGE VEHICLE through all bikes (each a different colour); BUY BIKE and TUNE BIKE are buttons on the right (B / T still work).
 Start scene is now MX_WORLD/mx_main.tscn (fixes the editor "GarageScene_BACKUP.tscn does not exist" error).
+
+---- UPDATE: FREEPLAY is now an open world ----
+FREEPLAY on the main menu -> pick a bike -> Confirm loads a big hilly open world (trails, jumps, rollers, shacks, trees). Tricks pay money/XP. Esc = menu, Tab = respawn.

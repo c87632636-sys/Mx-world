@@ -321,11 +321,21 @@ func go_city_select() -> void:
 		fm.change_screen("vehicle select")
 	toast("CITY: pick your bike, then press Confirm to enter", 4.0)
 
+var world_path := "res://PROJECT_STAMPEDE_FILES/MX_WORLD/mx_city.tscn"
+func go_world_select() -> void:
+	city = true
+	uber = false
+	freeplay = true
+	world_path = "res://PROJECT_STAMPEDE_FILES/MX_WORLD/mx_openworld.tscn"
+	var fm = _find_script(get_tree().root, "frontEndScreenManager.gd")
+	if fm:
+		fm.change_screen("vehicle select")
+	toast("FREEPLAY OPEN WORLD: pick your bike, then press Confirm", 4.0)
+
 func enter_city() -> void:
 	city = false
-	uber = true
 	save()
-	get_tree().change_scene_to_file("res://PROJECT_STAMPEDE_FILES/MX_WORLD/mx_city.tscn")
+	get_tree().change_scene_to_file(world_path)
 
 func _freeplay_setup() -> void:
 	await get_tree().create_timer(0.5).timeout
@@ -561,9 +571,7 @@ func _build_main_menu() -> void:
 		b.pressed.connect(cb)
 		return b
 	var b_free := mk.call("FREEPLAY", func():
-		freeplay = true; uber = false; city = false
-		_main_menu._open_zone_explorer()
-		toast("FREEPLAY: pick a zone and event to ride it alone", 4.0)) as TextureButton
+		go_world_select()) as TextureButton
 	var b_uber := mk.call("UBER MODE", func():
 		uber = true; freeplay = false; city = false
 		_main_menu._open_zone_explorer()
