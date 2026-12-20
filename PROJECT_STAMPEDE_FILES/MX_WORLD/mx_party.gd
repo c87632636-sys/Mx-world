@@ -226,7 +226,7 @@ func report_done(k: int, fare: int) -> void:
 func start_party() -> void:
 	if not is_host():
 		return
-	rpc("rpc_start", events[event_idx], randi() % 1000000 + 1)
+	rpc("rpc_start", String(events[event_idx]), randi() % 1000000 + 1)
 
 func _run_start(event_id: String, seed_v: int) -> void:
 	MXGarage.uber = true
@@ -327,7 +327,7 @@ func _refresh_panel() -> void:
 		t += "\nSHARE THIS ADDRESS (port %d)\n  Same Wi-Fi: %s\n" % [PORT, _local_ip()]
 		t += "  Internet: %s   [I] = look up my public address\n" % (public_ip if public_ip != "" else "-")
 		t += "  %s\n\n" % upnp_msg
-		t += "TRACK: %s   (Left / Right to change)\n[S] START THE UBER RACE     [L] LEAVE" % events[event_idx]
+		t += "[S] START - everyone enters the CITY together     [L] LEAVE"
 	else:
 		t += "YOU JOINED THE PARTY\n"
 		for id in roster.keys():

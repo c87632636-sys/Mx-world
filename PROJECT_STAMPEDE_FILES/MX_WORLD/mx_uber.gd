@@ -7,6 +7,7 @@ const MAX_SPEED_AT_STOP := 20.0   # km/h-ish (current_speed units of the vehicle
 const NAMES := ["Alex", "Sam", "Jordan", "Riley", "Casey", "Morgan", "Taylor", "Jamie", "Drew", "Robin", "Avery", "Quinn"]
 
 var active := false
+var in_city := false
 var seed_value: int = 1
 var points: Array[Vector3] = []
 var job_index := 0
@@ -97,8 +98,35 @@ func begin(vehicle: Node, new_seed: int) -> void:
 	_hud.visible = true; _scores.visible = true
 	banner("UBER MODE - pick up the glowing passenger!", 4.0)
 
+func begin_city(vehicle: Node, new_seed: int, pts: Array, parent: Node, shack_spots: Array) -> void:
+	end()
+	active = true
+	in_city = true
+	seed_value = new_seed
+	points.clear()
+	for p in pts:
+		points.append(p)
+	_root = Node3D.new()
+	_root.name = "MXUberWorld"
+	parent.add_child(_root)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = new_seed + 99
+	var palette := [Color(0.55, 0.38, 0.22), Color(0.62, 0.5, 0.35), Color(0.45, 0.45, 0.5), Color(0.6, 0.3, 0.25), Color(0.35, 0.5, 0.45), Color(0.7, 0.62, 0.4)]
+	var roofs := [Color(0.3, 0.15, 0.1), Color(0.25, 0.25, 0.28), Color(0.5, 0.2, 0.15), Color(0.2, 0.3, 0.25)]
+	for sp in shack_spots:
+		_shack(sp, rng.randf() * TAU, rng.randf_range(0.8, 1.3), palette[rng.randi() % palette.size()], roofs[rng.randi() % roofs.size()])
+		for i in rng.randi_range(1, 3):
+			var o := Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-9, 9))
+			if o.length() > 5.0:
+				_crate(sp + o, rng.randf() * TAU)
+	job_index = 0; earned = 0; jobs_done = 0
+	_next_job()
+	_hud.visible = true; _scores.visible = true
+	banner("UBER - pick up the glowing passenger!", 4.0)
+
 func end() -> void:
 	active = false
+	in_city = false
 	if is_instance_valid(_root):
 		_root.queue_free()
 	_root = null; _beacon = null
@@ -182,9 +210,10 @@ func _job_points(k: int) -> Array:
 		b = points[rng.randi() % points.size()]
 		if a.distance_to(b) > 150.0:
 			break
-	a += Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6))
-	b += Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6))
-	a.y = ground_y(a, a.y); b.y = ground_y(b, b.y)
+	if not in_city:
+		a += Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6))
+		b += Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6))
+		a.y = ground_y(a, a.y); b.y = ground_y(b, b.y)
 	return [a, b, NAMES[rng.randi() % NAMES.size()]]
 
 func _next_job() -> void:

@@ -31,3 +31,11 @@ UBER MODE + PARTY (mx_uber.gd, mx_party.gd)
   Hosting also tries UPnP to open the router port automatically.
 - Steam friends invites are NOT included (needs the GodotSteam add-on, a Steam app ID and the Steam client).
 - Tested: single machine only (host + client connect, roster, start). Internet play untested.
+
+
+---- UPDATE: menu entries ----
+Main menu now has real entries: THE FESTIVAL, FREEPLAY, UBER MODE, CITY AND PUMP TRACK, PARTY, AFTER-PARTY, OPTIONS, QUIT.
+FREEPLAY and UBER MODE open the zone explorer: pick a track and ride it (Uber runs on the original tracks).
+CITY AND PUMP TRACK is the separate city scene. PARTY opens the host/join panel.
+Vehicle select: Up/Down (or Left/Right) = CHANGE VEHICLE through all bikes (each a different colour); BUY BIKE and TUNE BIKE are buttons on the right (B / T still work).
+Start scene is now MX_WORLD/mx_main.tscn (fixes the editor "GarageScene_BACKUP.tscn does not exist" error).

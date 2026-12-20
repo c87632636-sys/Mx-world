@@ -33,6 +33,8 @@ var tune: Dictionary = {}          # bike name -> {stat key: level}
 var best_trick: int = 0
 var freeplay: bool = false
 var uber: bool = false
+var city: bool = false
+var in_city: bool = false
 var uber_seed: int = 0
 var _dirty := false
 var _save_t := 0.0
@@ -170,7 +172,7 @@ func _try_inject() -> void:
 func _lock_text(b: Dictionary) -> String:
 	if b.reward > 0:
 		return "REWARD AT LEVEL %d - TEST RIDE ANYTIME" % b.reward
-	return "$%d  -  LEVEL %d  -  PRESS B TO BUY (TEST RIDE ANYTIME)" % [b.price, b.lvl]
+	return "$%d  -  LEVEL %d  -  USE BUY BIKE (TEST RIDE ANYTIME)" % [b.price, b.lvl]
 
 func _bike(bike_name: String) -> Dictionary:
 	for b in bikes:
@@ -212,7 +214,57 @@ func apply_specs(v: Node, bike_name: String) -> void:
 	v.GyroscopeStrength *= b.air
 	var model := v.get_node_or_null("DB_KMX500_MODEL2") as Node3D
 	if model:
-		model.scale *= b.scale
+		model.scale *= b.scale * TINT_SCALE.get(bike_name, Vector3.ONE)
+	_tint_bike(v, bike_name)
+
+const TINTS := {
+	"MX SCOUT 125": Color(0.55, 1.0, 0.35),
+	"MX TRAIL 250": Color(1.0, 0.45, 0.12),
+	"MX STUNT PRO": Color(0.2, 0.9, 1.0),
+	"MX ENDURO 450": Color(0.35, 0.45, 1.0),
+	"MX RAPTOR 650": Color(1.0, 0.1, 0.1),
+	"MX WORLD LEGEND": Color(0.55, 0.12, 0.85),
+}
+const TINT_SCALE := {
+	"MX SCOUT 125": Vector3(0.95, 0.97, 0.95),
+	"MX STUNT PRO": Vector3(1.0, 1.0, 0.94),
+	"MX RAPTOR 650": Vector3(1.04, 1.05, 1.05),
+	"MX WORLD LEGEND": Vector3(1.0, 1.03, 1.0),
+}
+
+func _tint_bike(v: Node, bike_name: String) -> void:
+	if not TINTS.has(bike_name):
+		return
+	for n in v.find_children("*", "MeshInstance3D", true, false):
+		if n.name != "kmx500_body":
+			continue
+		for i in n.get_surface_override_material_count():
+			var m = n.get_active_material(i)
+			if m is ShaderMaterial:
+				var d := m.duplicate() as ShaderMaterial
+				d.set_shader_parameter("albedo_texture_tint", TINTS[bike_name])
+				n.set_surface_override_material(i, d)
+
+## Rename/hide vanilla vehicle-select hints so ride changing is one control.
+func _fix_select_ui() -> void:
+	if not is_instance_valid(_select_screen):
+		return
+	var sc := _select_screen.find_child("SELECT CLASS", true, false)
+	if sc:
+		sc.visible = false
+	for nm in ["NEXT_CLASS", "PREVIOUS_CLASS"]:
+		var b := _select_screen.find_child(nm, true, false)
+		if b:
+			b.visible = false
+	var sv := _select_screen.find_child("SELECT VEHICLE", true, false)
+	if sv:
+		for c in sv.get_children():
+			if c is Label:
+				c.text = "CHANGE VEHICLE"
+		var cv := _select_screen.find_child("CUSTOMIZE VEHICLE", true, false)
+		if cv and sv is Control:
+			sv.position.x = 718.0
+	var t := _select_screen.find_child("Label3", true, false)
 
 func _find_script(n: Node, suffix: String) -> Node:
 	var sp = n.get_script()
@@ -238,7 +290,10 @@ func _scan(delta: float) -> void:
 		_main_menu = _find_script(root, "main_menu_screen_logic.gd")
 	if not is_instance_valid(_loading):
 		_loading = _find_script(root, "loading_screen_logic.gd")
-	if (freeplay or uber) and _in_screen(_loading):
+	_fix_select_ui()
+	_build_main_menu()
+	_ensure_select_buttons()
+	if (freeplay or uber) and not in_city and _in_screen(_loading):
 		GlobalVariables.current_gamemode = 0
 		GlobalVariables.num_laps_race = 9999
 	var m = GlobalVariables.current_race_manager
@@ -257,6 +312,21 @@ func _vehicle_ready(v: VehicleController) -> void:
 	if VehicleRegistry.currentVehicleElement:
 		apply_specs(v, VehicleRegistry.currentVehicleElement.vehicle_name)
 
+func go_city_select() -> void:
+	city = true
+	uber = true
+	freeplay = false
+	var fm = _find_script(get_tree().root, "frontEndScreenManager.gd")
+	if fm:
+		fm.change_screen("vehicle select")
+	toast("CITY: pick your bike, then press Confirm to enter", 4.0)
+
+func enter_city() -> void:
+	city = false
+	uber = true
+	save()
+	get_tree().change_scene_to_file("res://PROJECT_STAMPEDE_FILES/MX_WORLD/mx_city.tscn")
+
 func _freeplay_setup() -> void:
 	await get_tree().create_timer(0.5).timeout
 	if not is_instance_valid(_manager):
@@ -268,7 +338,7 @@ func _freeplay_setup() -> void:
 	list.clear()
 	if GlobalVariables.player_vehicle_in_scene:
 		list.append(GlobalVariables.player_vehicle_in_scene)
-	if uber:
+	if uber and not in_city:
 		var sd := uber_seed if uber_seed != 0 else randi() % 1000000 + 1
 		MXUber.begin(GlobalVariables.player_vehicle_in_scene, sd)
 		uber_seed = 0
@@ -293,7 +363,7 @@ func _build_ui() -> void:
 	_hud = _mk_label(20, Vector2.ZERO, HORIZONTAL_ALIGNMENT_RIGHT)
 	_hud.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hud.offset_left = -620; _hud.offset_top = 126; _hud.offset_right = -22; _hud.offset_bottom = 156
+	_hud.offset_left = -620; _hud.offset_top = 252; _hud.offset_right = -22; _hud.offset_bottom = 282
 	_panel = _mk_label(20, Vector2.ZERO, HORIZONTAL_ALIGNMENT_LEFT)
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_panel.offset_left = 14; _panel.offset_top = -420; _panel.offset_right = 640; _panel.offset_bottom = -110
@@ -333,14 +403,14 @@ func _process(delta: float) -> void:
 	if fin and not _event_was_finished and not freeplay:
 		_payout()
 	_event_was_finished = fin
-	var in_race := is_instance_valid(GlobalVariables.player_vehicle_in_scene) and GlobalVariables.player_vehicle_in_scene.is_inside_tree() and is_instance_valid(_manager) and _manager.is_inside_tree()
-	_hud.visible = not in_race
-	_hud.text = "LEVEL %d   XP %d / %d   $%d%s" % [level(), xp, xp_for_level(level() + 1), money, "   [FREEPLAY]" if freeplay else ""]
+	var in_race := in_city or (is_instance_valid(GlobalVariables.player_vehicle_in_scene) and GlobalVariables.player_vehicle_in_scene.is_inside_tree() and is_instance_valid(_manager) and _manager.is_inside_tree())
+	_hud.visible = not in_race and not _in_screen(_select_screen)
+	_hud.text = "LEVEL %d   XP %d / %d   $%d%s" % [level(), xp, xp_for_level(level() + 1), money, ("   [FREEPLAY]" if freeplay else ("   [UBER]" if uber else ""))]
 	var panel_text := ""
 	if _in_screen(_select_screen) and not bikes.is_empty():
 		panel_text = _shop_text()
 	elif _in_screen(_main_menu):
-		panel_text = "F = FREEPLAY: %s   U = UBER MODE: %s   P = PARTY (play with friends)\nThen pick a zone in ZONE EXPLORER as usual." % ["ON" if freeplay else "OFF", "ON" if uber else "OFF"]
+		panel_text = ""
 	else:
 		_tuning = false
 	_panel.text = panel_text
@@ -400,18 +470,6 @@ func _input(e: InputEvent) -> void:
 	var press: bool = (e is InputEventKey and e.pressed and not e.echo)
 	var pad: bool = (e is InputEventJoypadButton and e.pressed)
 	if _in_screen(_main_menu):
-		if (press and e.keycode == KEY_F) or (pad and e.button_index == JOY_BUTTON_Y):
-			freeplay = not freeplay
-			if freeplay: uber = false
-			_dirty = true
-			get_viewport().set_input_as_handled()
-		elif press and e.keycode == KEY_U:
-			uber = not uber
-			if uber: freeplay = false
-			get_viewport().set_input_as_handled()
-		elif press and e.keycode == KEY_P:
-			MXParty.toggle_panel()
-			get_viewport().set_input_as_handled()
 		return
 	if not _in_screen(_select_screen):
 		return
@@ -459,6 +517,83 @@ func _input(e: InputEvent) -> void:
 			toast("BUY THIS BIKE TO TUNE IT", 2.5)
 		get_viewport().set_input_as_handled()
 
+func _try_tune() -> void:
+	var b := _current_bike()
+	if b.is_empty():
+		return
+	if owned.has(b.name):
+		_tuning = true
+		_tune_idx = 0
+	else:
+		toast("BUY THIS BIKE TO TUNE IT", 2.5)
+
+func _clone_button(src: Control, text: String, pos: Vector2, scl: float) -> TextureButton:
+	var c := src.duplicate(DUPLICATE_GROUPS | DUPLICATE_SCRIPTS) as TextureButton
+	for n in c.get_children():
+		if n is Node and n.get_script() != null and String(n.get_script().resource_path).ends_with("AnimationComponent.gd"):
+			n.queue_free()
+	c.name = "MX_" + text.replace(" ", "_")
+	for lb in c.find_children("*", "Label", true, false):
+		lb.text = text
+	src.get_parent().add_child(c)
+	c.position = pos
+	c.scale = Vector2(scl, scl)
+	c.focus_mode = Control.FOCUS_ALL
+	return c
+
+var _mm_done := false
+func _build_main_menu() -> void:
+	if _mm_done or not is_instance_valid(_main_menu):
+		return
+	var fest := _main_menu.find_child("FESTIVALBUTTON", true, false) as TextureButton
+	var fp := _main_menu.find_child("FREEPLAYBUTTON", true, false) as TextureButton
+	var opt := _main_menu.find_child("OPTIONSBUTTON", true, false) as TextureButton
+	var quit := _main_menu.find_child("QUITBUTTON", true, false) as TextureButton
+	if fest == null or fp == null or opt == null or quit == null:
+		return
+	_mm_done = true
+	var x := fest.position.x
+	var y0 := fest.position.y + 6.0
+	var step := 56.0
+	var sc := 0.64
+	var mk := func(text: String, cb: Callable) -> TextureButton:
+		var b := _clone_button(fest, text, Vector2(x, 0), sc)
+		b.pressed.connect(cb)
+		return b
+	var b_free := mk.call("FREEPLAY", func():
+		freeplay = true; uber = false; city = false
+		_main_menu._open_zone_explorer()
+		toast("FREEPLAY: pick a zone and event to ride it alone", 4.0)) as TextureButton
+	var b_uber := mk.call("UBER MODE", func():
+		uber = true; freeplay = false; city = false
+		_main_menu._open_zone_explorer()
+		toast("UBER: pick a zone, then pick up and drop off fares", 4.0)) as TextureButton
+	var b_city := mk.call("CITY AND PUMP TRACK", func(): go_city_select()) as TextureButton
+	var b_party := mk.call("PARTY", func(): MXParty.toggle_panel()) as TextureButton
+	var order: Array = [fest, b_free, b_uber, b_city, b_party, fp, opt, quit]
+	for i in order.size():
+		var b: TextureButton = order[i]
+		b.scale = Vector2(sc, sc)
+		b.position = Vector2(x, y0 + i * step)
+		b.focus_neighbor_top = order[(i + order.size() - 1) % order.size()].get_path()
+		b.focus_neighbor_bottom = order[(i + 1) % order.size()].get_path()
+	for b in [fest, fp]:
+		b.pressed.connect(func():
+			freeplay = false; uber = false; city = false)
+
+func _ensure_select_buttons() -> void:
+	if not is_instance_valid(_select_screen) or _select_screen.has_node("MX_BUY_BIKE") or _select_screen.find_child("MX_BUY_BIKE", true, false):
+		return
+	var src := _select_screen.find_child("vehicleCustomizeButton", true, false) as TextureButton
+	if src == null:
+		return
+	var bb := _clone_button(src, "BUY BIKE", src.position + Vector2(0, 54), 0.7)
+	bb.name = "MX_BUY_BIKE"
+	bb.pressed.connect(func(): _buy(_current_bike()))
+	var tb := _clone_button(src, "TUNE BIKE", src.position + Vector2(0, 104), 0.7)
+	tb.name = "MX_TUNE_BIKE"
+	tb.pressed.connect(_try_tune)
+
 func _buy(b: Dictionary) -> void:
 	if owned.has(b.name):
 		toast("YOU ALREADY OWN THIS BIKE", 2.5); return
@@ -496,7 +631,7 @@ func _change_tune(b: Dictionary, d: int) -> void:
 # ---------------------------------------------------------------- freeplay tricks
 func _trick_update(delta: float) -> void:
 	var v = GlobalVariables.player_vehicle_in_scene
-	if not (freeplay or uber) or not is_instance_valid(v):
+	if not (freeplay or uber or in_city) or not is_instance_valid(v):
 		_trick.visible = false
 		return
 	if v != _pv:
