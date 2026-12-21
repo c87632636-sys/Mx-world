@@ -290,6 +290,13 @@ func _scan(delta: float) -> void:
 		_main_menu = _find_script(root, "main_menu_screen_logic.gd")
 	if not is_instance_valid(_loading):
 		_loading = _find_script(root, "loading_screen_logic.gd")
+	if _pending_select:
+		var fm0 = _find_script(root, "frontEndScreenManager.gd")
+		if fm0 != null and is_instance_valid(_main_menu) and _in_screen(_main_menu):
+			_pending_select = false
+			city = true; uber = false; freeplay = false
+			world_path = "res://PROJECT_STAMPEDE_FILES/MX_WORLD/mx_downtown.tscn"
+			fm0.change_screen("vehicle select")
 	_fix_select_ui()
 	_build_main_menu()
 	_ensure_select_buttons()
@@ -321,7 +328,20 @@ func go_city_select() -> void:
 		fm.change_screen("vehicle select")
 	toast("CITY: pick your bike, then press Confirm to enter", 4.0)
 
-var world_path := "res://PROJECT_STAMPEDE_FILES/MX_WORLD/mx_city.tscn"
+var world_path := "res://PROJECT_STAMPEDE_FILES/MX_WORLD/mx_downtown.tscn"
+var _pending_select := false
+func enter_world() -> void:
+	city = false; uber = false; freeplay = false
+	world_path = "res://PROJECT_STAMPEDE_FILES/MX_WORLD/mx_downtown.tscn"
+	save()
+	get_tree().change_scene_to_file(world_path)
+
+## open the main menu straight on the vehicle (bike) screen; confirming returns to the world
+func go_garage() -> void:
+	save()
+	_pending_select = true
+	get_tree().change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+
 func go_world_select() -> void:
 	city = true
 	uber = false
@@ -570,16 +590,11 @@ func _build_main_menu() -> void:
 		var b := _clone_button(fest, text, Vector2(x, 0), sc)
 		b.pressed.connect(cb)
 		return b
-	var b_free := mk.call("FREEPLAY", func():
-		go_world_select()) as TextureButton
-	var b_uber := mk.call("UBER MODE", func():
-		uber = true; freeplay = false; city = false
-		_main_menu._open_zone_explorer()
-		toast("UBER: pick a zone, then pick up and drop off fares", 4.0)) as TextureButton
+	var b_play := mk.call("PLAY  -  OPEN WORLD", func(): enter_world()) as TextureButton
 	var b_party := mk.call("PARTY", func(): MXParty.toggle_panel()) as TextureButton
 	fp.visible = false
 	fp.focus_mode = Control.FOCUS_NONE
-	var order: Array = [fest, b_free, b_uber, b_party, opt, quit]
+	var order: Array = [fest, b_play, b_party, opt, quit]
 	for i in order.size():
 		var b: TextureButton = order[i]
 		b.scale = Vector2(sc, sc)
